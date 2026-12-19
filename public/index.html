@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f3ee" />
+    <title>Receipt to Excel</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1d2723;
+        --muted: #717a73;
+        --line: #e4e6df;
+        --paper: #fff;
+        --canvas: #f5f3ee;
+        --green: #245c49;
+        --green-dark: #194533;
+        --green-pale: #edf4ef;
+        --red: #a53d36;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 82% 4%, #e9eee5 0, transparent 26rem),
+          var(--canvas);
+        color: var(--ink);
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 28px 32px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 15px;
+        font-weight: 720;
+        letter-spacing: -0.035em;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 35px;
+        height: 35px;
+        place-items: center;
+        border-radius: 11px;
+        background: var(--green);
+        color: white;
+      }
+
+      .brand-mark svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .secure-note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .secure-note svg {
+        width: 15px;
+        height: 15px;
+        color: var(--green);
+      }
+
+      main {
+        width: min(100% - 40px, 752px);
+        margin: 47px auto 80px;
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 15px;
+        color: var(--green);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        width: 18px;
+        height: 1px;
+        background: currentColor;
+        content: "";
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(36px, 6vw, 52px);
+        font-weight: 630;
+        letter-spacing: -0.065em;
+        line-height: 1.08;
+      }
+
+      .intro {
+        max-width: 560px;
+        margin: 17px 0 34px;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.7;
+      }
+
+      .workspace {
+        overflow: hidden;
+        border: 1px solid #e6e7e0;
+        border-radius: 19px;
+        background: var(--paper);
+        box-shadow:
+          0 18px 48px rgb(34 44 36 / 5%),
+          0 2px 6px rgb(34 44 36 / 3%);
+      }
+
+      .dropzone {
+        display: flex;
+        min-height: 244px;
+        align-items: center;
+        justify-content: center;
+        margin: 18px;
+        padding: 28px;
+        border: 1px dashed #cfd8ce;
+        border-radius: 13px;
+        background: #fbfcfa;
+        text-align: center;
+        transition:
+          background 160ms ease,
+          border-color 160ms ease,
+          transform 160ms ease;
+      }
+
+      .dropzone.dragging {
+        transform: scale(0.995);
+        border-color: var(--green);
+        background: #f0f6f1;
+      }
+
+      .drop-content {
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+      }
+
+      .upload-icon {
+        display: grid;
+        width: 48px;
+        height: 48px;
+        place-items: center;
+        margin-bottom: 14px;
+        border: 1px solid #e4eae3;
+        border-radius: 15px;
+        background: white;
+        color: var(--green);
+        box-shadow: 0 3px 8px rgb(38 64 48 / 5%);
+      }
+
+      .upload-icon svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      .drop-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+
+      .drop-hint {
+        margin: 7px 0 15px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .browse-button {
+        min-height: 37px;
+        padding: 0 15px;
+        border: 1px solid #dfe5dd;
+        border-radius: 8px;
+        background: white;
+        color: var(--ink);
+        font-size: 12px;
+        font-weight: 650;
+        transition:
+          border-color 140ms ease,
+          background 140ms ease;
+      }
+
+      .browse-button:hover {
+        border-color: #b7c8b9;
+        background: #f6f9f5;
+      }
+
+      .file-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
+
+      .file-input:focus-visible + .browse-button {
+        outline: 3px solid #99bba3;
+        outline-offset: 3px;
+      }
+
+      .files-section {
+        padding: 2px 24px 18px;
+      }
+
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 0 9px;
+      }
+
+      .section-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #4a544d;
+        font-size: 12px;
+        font-weight: 680;
+      }
+
+      .file-count {
+        display: grid;
+        min-width: 21px;
+        height: 21px;
+        place-items: center;
+        padding: 0 5px;
+        border-radius: 99px;
+        background: #f1f3ef;
+        color: #58625b;
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      .limits {
+        color: #929991;
+        font-size: 11px;
+      }
+
+      .file-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .empty-list {
+        padding: 14px 0 4px;
+        color: #8a928b;
+        font-size: 12px;
+      }
+
+      .file-row {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 11px;
+        border: 1px solid #eceee9;
+        border-radius: 10px;
+      }
+
+      .file-icon {
+        display: grid;
+        width: 36px;
+        height: 39px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 8px;
+        background: #f2f5f0;
+        color: var(--green);
+      }
+
+      .file-icon.pdf {
+        background: #fbf1ed;
+        color: #b25443;
+      }
+
+      .file-icon svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .file-details {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .file-name {
+        overflow: hidden;
+        margin: 0;
+        font-size: 12px;
+        font-weight: 620;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .file-size {
+        margin: 4px 0 0;
+        color: #8a928b;
+        font-size: 11px;
+      }
+
+      .remove-button {
+        display: grid;
+        width: 32px;
+        height: 32px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #929991;
+      }
+
+      .remove-button:hover {
+        background: #f9eeec;
+        color: var(--red);
+      }
+
+      .remove-button svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .message {
+        display: none;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 0 24px 18px;
+        padding: 11px 12px;
+        border: 1px solid #f0d7d2;
+        border-radius: 9px;
+        background: #fff8f6;
+        color: var(--red);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .message.visible {
+        display: flex;
+      }
+
+      .message svg {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        margin-top: 1px;
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 24px 22px;
+        border-top: 1px solid #eff0ec;
+      }
+
+      .action-hint {
+        color: #858d86;
+        font-size: 11px;
+      }
+
+      .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .primary-button,
+      .download-button {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 17px;
+        border: 0;
+        border-radius: 9px;
+        background: var(--green);
+        color: white;
+        font-size: 12px;
+        font-weight: 680;
+        transition:
+          background 140ms ease,
+          transform 140ms ease;
+      }
+
+      .primary-button:hover:not(:disabled),
+      .download-button:hover {
+        transform: translateY(-1px);
+        background: var(--green-dark);
+      }
+
+      .primary-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.48;
+      }
+
+      .download-button {
+        background: #edf4ef;
+        color: var(--green-dark);
+      }
+
+      .download-button:hover {
+        background: #e0ece3;
+      }
+
+      .primary-button svg,
+      .download-button svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .spinner {
+        width: 15px;
+        height: 15px;
+        border: 2px solid rgb(255 255 255 / 35%);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 750ms linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .below-note {
+        display: flex;
+        justify-content: center;
+        gap: 7px;
+        margin: 17px 0 0;
+        color: #858d86;
+        font-size: 11px;
+      }
+
+      .below-note svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      @media (max-width: 560px) {
+        .topbar {
+          padding: 21px 20px;
+        }
+
+        .secure-note {
+          font-size: 0;
+        }
+
+        .secure-note svg {
+          width: 18px;
+          height: 18px;
+        }
+
+        main {
+          width: min(100% - 28px, 752px);
+          margin-top: 37px;
+        }
+
+        .intro {
+          margin-bottom: 25px;
+        }
+
+        .dropzone {
+          min-height: 220px;
+          margin: 12px;
+          padding: 20px;
+        }
+
+        .files-section {
+          padding-right: 17px;
+          padding-left: 17px;
+        }
+
+        .message {
+          margin-right: 17px;
+          margin-left: 17px;
+        }
+
+        .actions {
+          align-items: stretch;
+          flex-direction: column;
+          padding: 15px 17px 18px;
+        }
+
+        .action-hint {
+          text-align: center;
+        }
+
+        .action-buttons {
+          display: grid;
+          grid-template-columns: 1fr;
+        }
+
+        .primary-button,
+        .download-button {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M14 4v4h4M8.5 12h7M8.5 15.5h7"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <span>Receipt to Excel</span>
+      </div>
+      <div class="secure-note">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M12 3.5 5 6.4v5.1c0 4.2 2.8 7.3 7 9 4.2-1.7 7-4.8 7-9V6.4l-7-2.9Z"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="m9 12 2 2 4-4"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Sent to your configured Claude agent
+      </div>
+    </header>
+
+    <main>
+      <p class="eyebrow">Receipt processing</p>
+      <h1>From receipt to<br />ready-to-use Excel.</h1>
+      <p class="intro">
+        Upload your taxi receipts and let your assistant organize the details
+        into a clean spreadsheet. Add images or PDFs to get started.
+      </p>
+
+      <section class="workspace" aria-label="Upload receipts">
+        <div class="dropzone" id="dropzone">
+          <div class="drop-content">
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <p class="drop-title">Drop your receipts here</p>
+            <p class="drop-hint">Images or PDF files · up to 10 files</p>
+            <label>
+              <input
+                class="file-input"
+                id="fileInput"
+                type="file"
+                accept="image/*,application/pdf"
+                multiple
+              />
+              <span class="browse-button" role="button" tabindex="0">Browse files</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="files-section">
+          <div class="section-heading">
+            <div class="section-label">
+              Selected files <span class="file-count" id="fileCount">0</span>
+            </div>
+            <span class="limits">10 MB per file · 25 MB total</span>
+          </div>
+          <div class="file-list" id="fileList" aria-live="polite">
+            <div class="empty-list">Your files will appear here.</div>
+          </div>
+        </div>
+
+        <div class="message" id="errorMessage" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7" />
+            <path
+              d="M12 7.5v5M12 16.25v.25"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span id="errorText"></span>
+        </div>
+
+        <div class="actions">
+          <span class="action-hint" id="statusText">Files go to your configured agent.</span>
+          <div class="action-buttons">
+            <button class="download-button" id="downloadButton" type="button" hidden>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 4v11m0 0 4-4m-4 4-4-4M5 17v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              Download Excel
+            </button>
+            <button class="primary-button" id="extractButton" type="button" disabled>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 3.5v3M12 17.5v3M3.5 12h3m11 0h3m-13.28-6.28 2.12 2.12m7.32 7.32 2.12 2.12m0-11.56-2.12 2.12m-7.32 7.32-2.12 2.12"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7" />
+              </svg>
+              <span>Extract receipts</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <p class="below-note">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M12 3.5 5 6.4v5.1c0 4.2 2.8 7.3 7 9 4.2-1.7 7-4.8 7-9V6.4l-7-2.9Z"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Your files aren't stored in this app.
+      </p>
+    </main>
+
+    <script>
+      const MAX_FILES = 10;
+      const MAX_FILE_SIZE = 10 * 1024 * 1024;
+      const MAX_TOTAL_SIZE = 25 * 1024 * 1024;
+      const fileInput = document.querySelector("#fileInput");
+      const fileList = document.querySelector("#fileList");
+      const fileCount = document.querySelector("#fileCount");
+      const dropzone = document.querySelector("#dropzone");
+      const extractButton = document.querySelector("#extractButton");
+      const downloadButton = document.querySelector("#downloadButton");
+      const statusText = document.querySelector("#statusText");
+      const errorMessage = document.querySelector("#errorMessage");
+      const errorText = document.querySelector("#errorText");
+      let files = [];
+      let runId = null;
+      let completedRunId = null;
+      let busy = false;
+      let completed = false;
+
+      const formatSize = (bytes) =>
+        bytes < 1024 * 1024
+          ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+          : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+      const isSupported = (file) =>
+        file.type === "application/pdf" || file.type.startsWith("image/");
+
+      function showError(message) {
+        errorText.textContent = message;
+        errorMessage.classList.add("visible");
+      }
+
+      function clearError() {
+        errorMessage.classList.remove("visible");
+        errorText.textContent = "";
+      }
+
+      function updateFiles() {
+        fileCount.textContent = String(files.length);
+        extractButton.disabled = !files.length || busy;
+        fileList.replaceChildren();
+
+        if (!files.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-list";
+          empty.textContent = "Your files will appear here.";
+          fileList.append(empty);
+          return;
+        }
+
+        for (const [index, file] of files.entries()) {
+          const row = document.createElement("div");
+          row.className = "file-row";
+
+          const icon = document.createElement("span");
+          icon.className = `file-icon${file.type === "application/pdf" ? " pdf" : ""}`;
+          icon.setAttribute("aria-hidden", "true");
+          icon.innerHTML =
+            file.type === "application/pdf"
+              ? '<svg viewBox="0 0 24 24" fill="none"><path d="M7 3.75h7l4 4v12.5H7a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 4v4h4M8.5 15.5h7M8.5 12h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+              : '<svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2.5" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="9" r="1.5" stroke="currentColor" stroke-width="1.5"/><path d="m5 17 4-4 3 3 2-2 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+          const details = document.createElement("div");
+          details.className = "file-details";
+          const name = document.createElement("p");
+          name.className = "file-name";
+          name.textContent = file.name;
+          const size = document.createElement("p");
+          size.className = "file-size";
+          size.textContent = formatSize(file.size);
+          details.append(name, size);
+
+          const remove = document.createElement("button");
+          remove.className = "remove-button";
+          remove.type = "button";
+          remove.setAttribute("aria-label", `Remove ${file.name}`);
+          remove.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+          remove.disabled = busy;
+          remove.addEventListener("click", () => {
+            files.splice(index, 1);
+            completed = false;
+            completedRunId = null;
+            downloadButton.hidden = true;
+            statusText.textContent = "Files go to your configured agent.";
+            clearError();
+            updateFiles();
+          });
+          row.append(icon, details, remove);
+          fileList.append(row);
+        }
+      }
+
+      function addFiles(incoming) {
+        if (busy) return;
+        clearError();
+        const additions = Array.from(incoming);
+        const accepted = [];
+        let totalSize = files.reduce((total, file) => total + file.size, 0);
+        for (const file of additions) {
+          if (!isSupported(file)) {
+            showError(`${file.name} is not a supported image or PDF file.`);
+            continue;
+          }
+          if (file.size > MAX_FILE_SIZE) {
+            showError(`${file.name} is larger than the 10 MB per-file limit.`);
+            continue;
+          }
+          if (files.length + accepted.length >= MAX_FILES) {
+            showError(`You can upload up to ${MAX_FILES} files at a time.`);
+            break;
+          }
+          if (totalSize + file.size > MAX_TOTAL_SIZE) {
+            showError("The total upload size cannot exceed 25 MB.");
+            continue;
+          }
+          accepted.push(file);
+          totalSize += file.size;
+        }
+        files.push(...accepted);
+        completed = false;
+        completedRunId = null;
+        downloadButton.hidden = true;
+        statusText.textContent = "Files go to your configured agent.";
+        updateFiles();
+      }
+
+      fileInput.addEventListener("change", (event) => {
+        addFiles(event.target.files);
+        fileInput.value = "";
+      });
+
+      const browseButton = document.querySelector(".browse-button");
+      browseButton.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      for (const eventName of ["dragenter", "dragover"]) {
+        dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropzone.classList.add("dragging");
+        });
+      }
+
+      for (const eventName of ["dragleave", "drop"]) {
+        dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          dropzone.classList.remove("dragging");
+        });
+      }
+
+      dropzone.addEventListener("drop", (event) => {
+        addFiles(event.dataTransfer.files);
+      });
+
+      async function readResponse(response) {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(body.error || "Something went wrong. Please try again.");
+        }
+        return body;
+      }
+
+      function setBusy(value, label) {
+        busy = value;
+        fileInput.disabled = value;
+        extractButton.disabled = value || !files.length;
+        extractButton.innerHTML = value
+          ? `<span class="spinner" aria-hidden="true"></span><span>${label}</span>`
+          : '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5v3M12 17.5v3M3.5 12h3m11 0h3m-13.28-6.28 2.12 2.12m7.32 7.32 2.12 2.12m0-11.56-2.12 2.12m-7.32 7.32-2.12 2.12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/></svg><span>Extract receipts</span>';
+        downloadButton.hidden = !completed;
+        for (const button of fileList.querySelectorAll(".remove-button")) {
+          button.disabled = value;
+        }
+      }
+
+      async function waitForResult(id) {
+        while (true) {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          const status = await readResponse(
+            await fetch(`/api/status/${encodeURIComponent(id)}`, {
+              headers: { Accept: "application/json" },
+            }),
+          );
+          if (status.status === "complete") return;
+          if (status.status === "error") {
+            throw new Error(status.error || "Receipt processing failed.");
+          }
+          statusText.textContent = "Your receipts are being processed. This can take a few minutes.";
+        }
+      }
+
+      extractButton.addEventListener("click", async () => {
+        if (!files.length || busy) return;
+        clearError();
+        completed = false;
+        completedRunId = null;
+        runId = null;
+        downloadButton.hidden = true;
+        setBusy(true, "Uploading files");
+        statusText.textContent = "Uploading your receipts securely…";
+        const formData = new FormData();
+        for (const file of files) formData.append("files", file, file.name);
+
+        try {
+          const started = await readResponse(
+            await fetch("/api/extract", { method: "POST", body: formData }),
+          );
+          runId = started.id;
+          statusText.textContent = "Your receipts are being processed. This can take a few minutes.";
+          setBusy(true, "Extracting");
+          await waitForResult(runId);
+          completed = true;
+          completedRunId = runId;
+          statusText.textContent = "Your Excel file is ready to download.";
+          downloadButton.hidden = false;
+        } catch (error) {
+          showError(error instanceof Error ? error.message : "Receipt processing failed.");
+          statusText.textContent = "We couldn't finish this extraction.";
+        } finally {
+          runId = null;
+          setBusy(false);
+        }
+      });
+
+      downloadButton.addEventListener("click", async () => {
+        if (!completed || !completedRunId) {
+          showError("This download is no longer available. Please run the extraction again.");
+          return;
+        }
+        clearError();
+        downloadButton.disabled = true;
+        downloadButton.textContent = "Preparing download…";
+        try {
+          const response = await fetch(
+            `/api/download/${encodeURIComponent(completedRunId)}`,
+          );
+          if (!response.ok) {
+            const body = await response.json().catch(() => ({}));
+            throw new Error(body.error || "Unable to download the Excel file.");
+          }
+          const blob = await response.blob();
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = objectUrl;
+          link.download = "taxi_receipts.xlsx";
+          link.click();
+          window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        } catch (error) {
+          showError(error instanceof Error ? error.message : "Download failed.");
+        } finally {
+          downloadButton.disabled = false;
+          downloadButton.innerHTML =
+            '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 17v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Download Excel';
+        }
+      });
+
+      updateFiles();
+    </script>
+  </body>
+</html>
