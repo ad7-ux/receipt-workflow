@@ -179,7 +179,11 @@ async function handleStatus(env, id) {
     }
     const result = await instance.status();
     if (result.status === "complete") {
-      return jsonResponse({ status: "complete" });
+      return jsonResponse({
+        status: "complete",
+        summary: result.output?.summary || "",
+        summaryAvailable: result.output?.summaryAvailable === true,
+      });
     }
     if (result.status === "errored" || result.status === "terminated") {
       console.error("Receipt extraction workflow failed.", result.error);
@@ -320,10 +324,20 @@ export class ReceiptExtractionWorkflow extends WorkflowEntrypoint {
         return files.data?.find((file) => file.filename === OUTPUT_FILENAME) || null;
       });
       if (outputFile?.id) {
+        let summary = "";
+        try {
+          summary = await step.do("Read the agent summary", () =>
+            this.getAgentSummary(session.id),
+          );
+        } catch (error) {
+          console.error("Could not retrieve the agent's final response.", error);
+        }
         return {
           sessionId: session.id,
           fileId: outputFile.id,
           filename: OUTPUT_FILENAME,
+          summary,
+          summaryAvailable: Boolean(summary),
         };
       }
       if (attempt < 9) {
@@ -332,6 +346,22 @@ export class ReceiptExtractionWorkflow extends WorkflowEntrypoint {
     }
 
     throw new Error(`The session completed without producing ${OUTPUT_FILENAME}.`);
+  }
+
+  async getAgentSummary(sessionId) {
+    const events = await anthropicJson(
+      `/sessions/${encodeURIComponent(sessionId)}/events?order=desc&limit=100`,
+      this.env,
+      {},
+      true,
+    );
+    const latestMessage = events.data?.find((item) => item.type === "agent.message");
+    const text = latestMessage?.content
+      ?.filter((block) => block.type === "text" && typeof block.text === "string")
+      .map((block) => block.text.trim())
+      .filter(Boolean)
+      .join("\n\n");
+    return text ? text.slice(0, 12000) : "";
   }
 }
 
