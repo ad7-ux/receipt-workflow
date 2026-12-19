@@ -34,7 +34,9 @@ configuration must be available as Worker secrets in each environment.
 
 - `POST /api/extract` accepts `multipart/form-data` with one or more `files`
   fields and returns `202 { "id": "..." }`.
-- `GET /api/status/:id` returns `queued`, `running`, `complete`, or `error`.
+- `GET /api/status/:id` returns `queued`, `running`, `complete`, or `error`. On
+  completion, it also includes the latest text response from the agent as
+  `summary` when one is available.
 - `GET /api/download/:id` returns the generated Excel workbook when complete.
 
 The app is same-origin, so it does not enable cross-origin requests. Before
